@@ -1,0 +1,190 @@
+<?xml version='1.0' encoding='utf-8'?>
+<zabbix_export>
+  <version>6.0</version>
+  <groups>
+    <group>
+      <uuid>46f190be2bf242e097a22ade7019c609</uuid>
+      <name>Templates/Operating systems</name>
+    </group>
+  </groups>
+  <templates>
+    <template>
+      <uuid>4804b612000f4a4ba5dd6bccbc20eb14</uuid>
+      <template>GWS - Ubuntu Patch Management</template>
+      <name>GWS - Ubuntu Patch Management</name>
+      <description>GWS v1.1 - Ubuntu 24.04 APT monitoring with Agent 2 installer v1.3. Security count uses noble-security metadata, not CVE severity. Maintenance review monthly; planned patch window quarterly, with exceptions based on security risk. No automatic patching or reboot.</description>
+      <groups>
+        <group>
+          <name>Templates/Operating systems</name>
+        </group>
+      </groups>
+      <items>
+        <item>
+          <uuid>990dc2c11fe34f67b77747d6bcabbca9</uuid>
+          <name>Ubuntu: APT status JSON</name>
+          <type>ZABBIX_PASSIVE</type>
+          <key>gws.apt.status</key>
+          <delay>1h</delay>
+          <history>90d</history>
+          <trends>0</trends>
+          <value_type>TEXT</value_type>
+          <triggers>
+            <trigger>
+              <uuid>680f6044c5d74ef2bce3369915c75697</uuid>
+              <expression>nodata(/GWS - Ubuntu Patch Management/gws.apt.status,3h)=1</expression>
+              <name>Ubuntu: APT monitoring has no data</name>
+              <priority>WARNING</priority>
+            </trigger>
+          </triggers>
+        </item>
+        <item>
+          <uuid>799d227aa24c438eb580dd20a994f141</uuid>
+          <name>Ubuntu: Package updates available</name>
+          <type>DEPENDENT</type>
+          <key>gws.apt.updates</key>
+          <delay>0</delay>
+          <history>90d</history>
+          <trends>365d</trends>
+          <value_type>UNSIGNED</value_type>
+          <preprocessing>
+            <step>
+              <type>JSONPATH</type>
+              <parameters>
+                <parameter>$.updates</parameter>
+              </parameters>
+            </step>
+          </preprocessing>
+          <master_item>
+            <key>gws.apt.status</key>
+          </master_item>
+          <triggers>
+            <trigger>
+              <uuid>96a1a50c2b9e4ad1a01ec2d3d96dbf8b</uuid>
+              <expression>min(/GWS - Ubuntu Patch Management/gws.apt.updates,{$APT.UPDATES.PERIOD})&gt;={$APT.UPDATES.MAX} and count(/GWS - Ubuntu Patch Management/gws.apt.updates,{$APT.UPDATES.PERIOD})&gt;={$APT.UPDATES.MIN.SAMPLES} and nodata(/GWS - Ubuntu Patch Management/gws.apt.updates,3h)=0</expression>
+              <name>Ubuntu: Preventive patch maintenance required</name>
+              <priority>WARNING</priority>
+              <description>Review pending packages and request a maintenance window. Package count does not imply reboot or CVE severity.</description>
+            </trigger>
+          </triggers>
+        </item>
+        <item>
+          <uuid>6e3aaf219532415bbbd5d854c5f7e88a</uuid>
+          <name>Ubuntu: Security updates available</name>
+          <type>DEPENDENT</type>
+          <key>gws.apt.security</key>
+          <delay>0</delay>
+          <history>90d</history>
+          <trends>365d</trends>
+          <value_type>UNSIGNED</value_type>
+          <preprocessing>
+            <step>
+              <type>JSONPATH</type>
+              <parameters>
+                <parameter>$.security</parameter>
+              </parameters>
+            </step>
+          </preprocessing>
+          <master_item>
+            <key>gws.apt.status</key>
+          </master_item>
+          <triggers>
+            <trigger>
+              <uuid>9aa6d48cf488440cb1f551ac580c2ad7</uuid>
+              <expression>last(/GWS - Ubuntu Patch Management/gws.apt.security)&gt;0</expression>
+              <name>Ubuntu: Security updates available</name>
+              <priority>INFO</priority>
+              <description>Review Ubuntu security notices and prioritize applicable vulnerabilities.</description>
+            </trigger>
+          </triggers>
+        </item>
+        <item>
+          <uuid>e26f25e1c56e4a7690b84669375a6b93</uuid>
+          <name>Ubuntu: Pending packages</name>
+          <type>DEPENDENT</type>
+          <key>gws.apt.packages</key>
+          <delay>0</delay>
+          <history>90d</history>
+          <trends>0</trends>
+          <value_type>TEXT</value_type>
+          <preprocessing>
+            <step>
+              <type>JSONPATH</type>
+              <parameters>
+                <parameter>$.packages</parameter>
+              </parameters>
+            </step>
+          </preprocessing>
+          <master_item>
+            <key>gws.apt.status</key>
+          </master_item>
+        </item>
+        <item>
+          <uuid>8d2c38b921894390b6aba7c6f18041c6</uuid>
+          <name>Ubuntu: Unattended upgrades configured</name>
+          <type>DEPENDENT</type>
+          <key>gws.apt.automatic</key>
+          <delay>0</delay>
+          <history>90d</history>
+          <trends>365d</trends>
+          <value_type>UNSIGNED</value_type>
+          <preprocessing>
+            <step>
+              <type>JSONPATH</type>
+              <parameters>
+                <parameter>$.automatic</parameter>
+              </parameters>
+            </step>
+          </preprocessing>
+          <master_item>
+            <key>gws.apt.status</key>
+          </master_item>
+          <triggers>
+            <trigger>
+              <uuid>94ad78f696d2481f8978beb12a81f6c5</uuid>
+              <expression>last(/GWS - Ubuntu Patch Management/gws.apt.automatic)&gt;0</expression>
+              <name>Ubuntu: Unattended upgrades configured</name>
+              <priority>HIGH</priority>
+              <description>APT unattended upgrade configuration is enabled. Review GWS policy.</description>
+            </trigger>
+          </triggers>
+        </item>
+        <item>
+          <uuid>57e0f999906649f6a3d706a8977462a0</uuid>
+          <name>Ubuntu: System reboot required</name>
+          <type>ZABBIX_PASSIVE</type>
+          <key>vfs.file.exists[/var/run/reboot-required]</key>
+          <delay>5m</delay>
+          <history>90d</history>
+          <trends>365d</trends>
+          <value_type>UNSIGNED</value_type>
+          <triggers>
+            <trigger>
+              <uuid>02b88cc6827f4bb39a3f9a90408fd502</uuid>
+              <expression>last(/GWS - Ubuntu Patch Management/vfs.file.exists[/var/run/reboot-required])=1</expression>
+              <name>Ubuntu: System reboot required</name>
+              <priority>AVERAGE</priority>
+              <description>Request an authorized reboot window; verify services afterwards.</description>
+            </trigger>
+          </triggers>
+        </item>
+      </items>
+      <macros>
+        <macro>
+          <macro>{$APT.UPDATES.MAX}</macro>
+          <value>50</value>
+          <description>Pending package threshold.</description>
+        </macro>
+        <macro>
+          <macro>{$APT.UPDATES.PERIOD}</macro>
+          <value>48h</value>
+          <description>Persistence window.</description>
+        </macro>
+        <macro>
+          <macro>{$APT.UPDATES.MIN.SAMPLES}</macro>
+          <value>48</value>
+          <description>Minimum hourly samples in persistence window; adjust if interval or period changes.</description>
+        </macro>
+      </macros>
+    </template>
+  </templates>
+</zabbix_export>
