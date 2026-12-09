@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-# GWS Ubuntu Patch Management v1.3 - Ubuntu 24.04 / Agent 2.
+# GWS Ubuntu Patch Management v1.4 - Ubuntu 24.04 / Agent 2.
 # No instala paquetes, no cambia Needrestart ni reinicia MySQL/Proxy/Ubuntu.
 
 set -Eeuo pipefail
@@ -50,7 +50,7 @@ apt_idle(){
 }
 # Registrar estado exacto de archivos, directorios y timers antes de aplicar.
 snapshot(){
-  backup=$(mktemp -d /var/backups/gws-patch-v1.3-$(date +%Y%m%d-%H%M%S)-XXXXXX)
+  backup=$(mktemp -d /var/backups/gws-patch-v1.4-$(date +%Y%m%d-%H%M%S)-XXXXXX)
   mkdir "$backup/files"
   for f in "${files[@]}"; do
     if [[ -e $f ]]; then [[ -f $f ]] || die "No es archivo: $f"; cp -a --parents "$f" "$backup/files"; fi
@@ -129,7 +129,7 @@ flock -n 9 || die 'Otra ejecucion GWS activa'
 exec > >(tee -a /var/log/gws-patch-management.log) 2>&1
 if [[ $mode == --rollback ]]; then
   backup=$(realpath -e -- "$2")
-  [[ $backup == /var/backups/gws-patch-v1.3-* && -f $backup/complete && $(stat -c %u "$backup") == 0 ]] || die 'Respaldo invalido'
+  [[ $backup == /var/backups/gws-patch-v1.4-* && -f $backup/complete && $(stat -c %u "$backup") == 0 ]] || die 'Respaldo invalido'
   cmp -s /etc/machine-id "$backup/machine-id" || die 'Respaldo de otro servidor'
   apt_idle
   agent_touched=1
@@ -198,7 +198,14 @@ chown root:zabbix "$conf"
 chmod 640 "$conf"
 # Validar JSON con permisos reales y comprobar la key antes del reinicio.
 runuser -u zabbix -- /usr/bin/python3 "$script" | validate_json
-result=$(runuser -u zabbix -- zabbix_agent2 -c /etc/zabbix/zabbix_agent2.conf -t gws.apt.status)
+# Ejecutar desde un directorio accesible para el usuario zabbix.
+# Evitar errores de permisos al resolver rutas relativas Include.
+result=$(
+    cd /etc/zabbix || exit 1
+    runuser -u zabbix -- zabbix_agent2 \
+        -c /etc/zabbix/zabbix_agent2.conf \
+        -t gws.apt.status
+)
 printf '%s\n' "$result" | /usr/bin/python3 -c 'import sys,re; s=sys.stdin.read(); m=re.search(r"\[[st]\|(.*)\]\s*$",s,re.S); assert m, s; print(m.group(1))' | validate_json
 agent_touched=1
 systemctl restart zabbix-agent2
